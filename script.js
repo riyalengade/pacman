@@ -1,126 +1,188 @@
 // MINI PAC-MAN CODE TOUR
-// 1. We make a map.  2. The player presses a key.  3. Things move.
-// 4. We check for a win or loss.  5. We draw the updated game.
+// 1. Load a level map.  2. The player presses a key.  3. Characters move.
+// 4. Check for a win or loss.  5. Draw the newest version of the game.
 //
-// The board is a grid. Each letter below is one square.
-// # = wall, . = dot, P = player starting spot, G = ghost starting spot.
-const map = [
-  "##############",
-  "#P....#......#",
-  "#.##.#.####.#",
-  "#....#....#.#",
-  "####.####.#.#",
-  "#......#..#.#",
-  "#.####.#.##.#",
-  "#.#..G.#....#",
-  "#.#.######.##",
-  "#............#",
-  "##############",
+// # = wall, . = dot, P = player, G = ghost, R = robot, S = slime.
+// Every level uses the same-sized grid so it fits on the canvas.
+const levels = [
+  // Level 1 is a gentle introduction: just one ghost.
+  [
+    "##############",
+    "#P....#......#",
+    "#.##.#.####.#",
+    "#....#....#.#",
+    "####.####.#..#",
+    "#......#..#.#",
+    "#.####.#.##.#",
+    "#.#..G.#....#",
+    "#.#.######..##",
+    "#............#",
+    "##############",
+  ],
+  // Level 2 has a ghost and a robot.
+  [
+    "##############",
+    "#P....#......#",
+    "#.##.#.####.#",
+    "#....#....#.#",
+    "####.####.#..#",
+    "#......#..#.#",
+    "#.####.#.##.#",
+    "#.#..G.#..R.#",
+    "#.#.######..##",
+    "#............#",
+    "##############",
+  ],
+  // Level 3 has three monsters. Add more levels below this one!
+  [
+    "##############",
+    "#P....#......#",
+    "#.##.#.####.#",
+    "#....#....#.#",
+    "####.####.#..#",
+    "#......#..#.#",
+    "#.####.#.##.#",
+    "#.#..G.#..R.#",
+    "#S#.######..##",
+    "#............#",
+    "##############",
+  ],
 ];
 
-// Get the parts of index.html that JavaScript needs to change.
 const canvas = document.querySelector("#game");
-// "pen" is like a digital paintbrush for drawing in the canvas.
 const pen = canvas.getContext("2d");
 const scoreText = document.querySelector("#score");
+const levelText = document.querySelector("#level");
+const livesText = document.querySelector("#lives");
 const dotsText = document.querySelector("#dots-left");
 const message = document.querySelector("#message");
 const restartButton = document.querySelector("#restart");
-// Every map square is 36 pixels wide and tall.
 const SIZE = 36;
-// A direction is an instruction for how much x (sideways) and y (up/down) change.
-// For example, x: 1 means "move one square to the right."
 const directions = {
-  ArrowUp: { x: 0, y: -1 }, w: { x: 0, y: -1 }, W: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 }, s: { x: 0, y: 1 }, S: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 }, a: { x: -1, y: 0 }, A: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 }, d: { x: 1, y: 0 }, D: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
 };
 
-// These are the game's memory. They change while the game is being played.
-let board, player, ghost, score, gameOver, playerDirection, timer;
+// Game memory: monsters is an array, so a level can have one or many enemies.
+let board, player, monsters, playerStart, monsterStarts, score, lives, levelNumber, gameOver, playerDirection, timer;
 
-function newGame() {
-  // split("") changes each text row into separate squares that we can edit.
-  board = map.map(row => row.split(""));
+function startGame() {
   score = 0;
+  lives = 3;
+  levelNumber = 0;
+  loadLevel();
+}
+
+function loadLevel() {
+  // Make a fresh, editable copy of the selected level map.
+  board = levels[levelNumber].map(row => row.split(""));
+  monsterStarts = [];
   gameOver = false;
   playerDirection = { x: 1, y: 0 };
-  // Look through every square to find where P and G start.
-  // x is the column number; y is the row number.
+
+  // Find character letters. P is the player; all the other character letters are monsters.
   board.forEach((row, y) => row.forEach((tile, x) => {
-    // After saving their places, replace P and G with empty path squares.
-    if (tile === "P") { player = { x, y }; board[y][x] = " "; }
-    if (tile === "G") { ghost = { x, y }; board[y][x] = " "; }
+    if (tile === "P") {
+      playerStart = { x, y, type: "P" };
+      board[y][x] = " ";
+    } else if (characters[tile]) {
+      monsterStarts.push({ x, y, type: tile });
+      board[y][x] = " ";
+    }
   }));
-  message.textContent = "Ready? Pick a direction to start!";
-  // Stop an old ghost timer (if there is one), then make the ghost move regularly.
+
+  resetCharacters();
+  message.textContent = "Level " + (levelNumber + 1) + ": pick a direction to start!";
   clearInterval(timer);
-  timer = setInterval(moveGhost, 440);
+  timer = setInterval(moveMonsters, 440);
   draw();
 }
 
-// Return true when a spot is outside the map or is a wall.
-function isWall(x, y) { return !board[y] || board[y][x] === "#"; }
+// Bring all characters back to where the map says they start.
+// We make copies so moving them does not change the saved starting spots.
+function resetCharacters() {
+  player = { ...playerStart };
+  monsters = monsterStarts.map(monster => ({ ...monster }));
+}
 
-// Count every dot that has not been eaten yet.
+function isWall(x, y) { return !board[y] || board[y][x] === "#"; }
 function dotsLeft() { return board.flat().filter(tile => tile === ".").length; }
 
 function movePlayer(direction) {
-  // Do not let the player keep moving after the game ends.
   if (gameOver) return;
-  // Remember the direction so Pac-Man's mouth points the right way.
   playerDirection = direction;
   const nextX = player.x + direction.x;
   const nextY = player.y + direction.y;
-  // A wall blocks movement, so leave the player where they are.
   if (isWall(nextX, nextY)) return;
-  player = { x: nextX, y: nextY };
-  // If Pac-Man landed on a dot, erase it and add ten points.
+
+  player = { x: nextX, y: nextY, type: "P" };
   if (board[player.y][player.x] === ".") {
     board[player.y][player.x] = " ";
     score += 10;
   }
   message.textContent = "Keep munching!";
-  checkGame(); // Did Pac-Man meet the ghost or eat the final dot?
-  draw();      // Paint the latest version of the game.
+  checkGame();
+  draw();
 }
 
-function moveGhost() {
+function moveMonsters() {
   if (gameOver) return;
-  // Try every open neighboring square, then choose one at random.
-  // This gives the ghost a simple, slightly unpredictable brain.
-  const choices = Object.values(directions).filter((dir, index, array) =>
-    array.findIndex(other => other.x === dir.x && other.y === dir.y) === index &&
-    !isWall(ghost.x + dir.x, ghost.y + dir.y)
-  );
-  // Math.random picks a decimal. Math.floor turns it into a choice number.
-  const direction = choices[Math.floor(Math.random() * choices.length)];
-  ghost.x += direction.x;
-  ghost.y += direction.y;
+  // Each monster chooses an open neighboring square at random.
+  monsters.forEach(monster => {
+    const choices = [directions.ArrowUp, directions.ArrowDown, directions.ArrowLeft, directions.ArrowRight]
+      .filter(direction => !isWall(monster.x + direction.x, monster.y + direction.y));
+    const direction = choices[Math.floor(Math.random() * choices.length)];
+    monster.x += direction.x;
+    monster.y += direction.y;
+  });
   checkGame();
   draw();
 }
 
 function checkGame() {
-  // When both characters use the same grid square, the player loses.
-  if (player.x === ghost.x && player.y === ghost.y) {
-    gameOver = true;
-    message.textContent = "Oh no! The ghost got you. Try again!";
-  // No dots left means the player wins.
+  // some means "is there at least one monster on Pac-Man's square?"
+  const caughtMonster = monsters.some(monster => monster.x === player.x && monster.y === player.y);
+  if (caughtMonster) {
+    lives--;
+    if (lives === 0) {
+      gameOver = true;
+      message.textContent = "Oh no! You are out of lives. Try again!";
+    } else {
+      // A life was lost, but the dots and score are kept for the next try.
+      gameOver = true;
+      clearInterval(timer);
+      message.textContent = "Oops! " + lives + " lives left. Get ready!";
+      setTimeout(() => {
+        resetCharacters();
+        gameOver = false;
+        message.textContent = "Go!";
+        timer = setInterval(moveMonsters, 440);
+        draw();
+      }, 900);
+    }
   } else if (dotsLeft() === 0) {
+    // Pause this level while the next-level message is on screen.
     gameOver = true;
-    message.textContent = "You won — every dot is gone!";
+    clearInterval(timer);
+    if (levelNumber < levels.length - 1) {
+      levelNumber++;
+      message.textContent = "Level complete! Get ready for level " + (levelNumber + 1) + ".";
+      // Wait a moment so the player can read the message, then load the next level.
+      setTimeout(loadLevel, 900);
+    } else {
+      gameOver = true;
+      message.textContent = "You won — you completed every level!";
+    }
   }
   if (gameOver) clearInterval(timer);
 }
 
 function draw() {
-  // First erase the old picture so we can paint the new one.
   pen.clearRect(0, 0, canvas.width, canvas.height);
-  // Draw the walls and dots from the board.
+  // Draw walls and dots from the map.
   board.forEach((row, y) => row.forEach((tile, x) => {
-    // Change a grid position (x, y) into a canvas position in pixels.
     const px = x * SIZE;
     const py = y * SIZE;
     if (tile === "#") {
@@ -129,42 +191,26 @@ function draw() {
     }
     if (tile === ".") {
       pen.fillStyle = "#fff7cd";
-      pen.beginPath(); pen.arc(px + SIZE / 2, py + SIZE / 2, 3, 0, Math.PI * 2); pen.fill();
+      pen.beginPath();
+      pen.arc(px + SIZE / 2, py + SIZE / 2, 3, 0, Math.PI * 2);
+      pen.fill();
     }
   }));
-  // Pac-Man is a yellow circle with a triangle-shaped mouth cut out.
-  const mouth = playerDirection.x < 0 ? Math.PI : playerDirection.y < 0 ? -Math.PI / 2 : playerDirection.y > 0 ? Math.PI / 2 : 0;
-  pen.fillStyle = "#ffd92f";
-  pen.beginPath();
-  pen.moveTo(player.x * SIZE + SIZE / 2, player.y * SIZE + SIZE / 2);
-  pen.arc(player.x * SIZE + SIZE / 2, player.y * SIZE + SIZE / 2, 13, mouth + .42, mouth + Math.PI * 2 - .42);
-  pen.fill();
-  drawGhost(); // The ghost is kept in its own function to make draw easier to read.
-  // Update the numbers shown above the game board.
+
+  drawCharacter(pen, player, SIZE, playerDirection);
+  monsters.forEach(monster => drawCharacter(pen, monster, SIZE, { x: 0, y: 0 }));
   scoreText.textContent = score;
+  levelText.textContent = levelNumber + 1;
+  livesText.textContent = lives;
   dotsText.textContent = dotsLeft();
 }
 
-function drawGhost() {
-  // Find the middle of the ghost's grid square.
-  const x = ghost.x * SIZE + SIZE / 2, y = ghost.y * SIZE + SIZE / 2;
-  pen.fillStyle = "#ff5e91";
-  pen.beginPath(); pen.arc(x, y - 3, 13, Math.PI, 0); pen.lineTo(x + 13, y + 13); pen.lineTo(x - 13, y + 13); pen.closePath(); pen.fill();
-  pen.fillStyle = "white";
-  [-5, 5].forEach(offset => { pen.beginPath(); pen.arc(x + offset, y - 3, 4, 0, Math.PI * 2); pen.fill(); });
-  pen.fillStyle = "#111a45";
-  [-5, 5].forEach(offset => { pen.beginPath(); pen.arc(x + offset, y - 3, 2, 0, Math.PI * 2); pen.fill(); });
-}
-
 window.addEventListener("keydown", event => {
-  // Look up the pressed key in our directions list.
   const direction = directions[event.key];
-  // Ignore keys that are not movement keys.
   if (!direction) return;
-  // Do not let arrow keys scroll the web page while playing.
   event.preventDefault();
   movePlayer(direction);
 });
-// The button begins a brand-new game. newGame() also starts the first game.
-restartButton.addEventListener("click", newGame);
-newGame();
+
+restartButton.addEventListener("click", startGame);
+startGame();

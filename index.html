@@ -11,11 +11,13 @@
       <header>
         <p class="eyebrow">ARCADE CLASSIC</p>
         <h1>Mini Pac-Man</h1>
-        <p class="directions">Use the arrow keys or WASD to eat every dot. Avoid the ghost!</p>
+        <p class="directions">Use the arrow keys to eat every dot. Avoid the monsters!</p>
       </header>
 
       <section class="scoreboard" aria-label="Game score">
         <div><span>Score</span><strong id="score">0</strong></div>
+        <div><span>Level</span><strong id="level">1</strong></div>
+        <div><span>Lives</span><strong id="lives">3</strong></div>
         <div><span>Dots left</span><strong id="dots-left">0</strong></div>
       </section>
 
@@ -26,6 +28,7 @@
         <button id="restart" type="button">Restart game</button>
       </div>
     </main>
+    <script src="character.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

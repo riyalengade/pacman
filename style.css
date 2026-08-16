@@ -33,7 +33,7 @@ h1 { margin: 2px 0 8px; font-size: clamp(2rem, 7vw, 3.3rem); line-height: 1; }
 .directions { margin: 0 0 20px; font-size: 1rem; }
 
 .scoreboard { display: flex; gap: 12px; margin-bottom: 14px; }
-.scoreboard div { flex: 1; padding: 9px 14px; border-radius: 12px; color: white; background: var(--blue); }
+.scoreboard div { flex: 1; min-width: 0; padding: 9px 14px; border-radius: 12px; color: white; background: var(--blue); }
 .scoreboard span { display: block; font-size: .75rem; font-weight: bold; text-transform: uppercase; letter-spacing: .07em; opacity: .85; }
 .scoreboard strong { font-size: 1.45rem; }
 

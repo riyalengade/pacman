@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mini Pac-Man</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="game-card">
+      <header>
+        <p class="eyebrow">ARCADE CLASSIC</p>
+        <h1>Mini Pac-Man</h1>
+        <p class="directions">Use the arrow keys or WASD to eat every dot. Avoid the ghost!</p>
+      </header>
+
+      <section class="scoreboard" aria-label="Game score">
+        <div><span>Score</span><strong id="score">0</strong></div>
+        <div><span>Dots left</span><strong id="dots-left">0</strong></div>
+      </section>
+
+      <canvas id="game" width="504" height="396" aria-label="Pac-Man game board"></canvas>
+
+      <div class="message-row">
+        <p id="message" aria-live="polite">Ready? Pick a direction to start!</p>
+        <button id="restart" type="button">Restart game</button>
+      </div>
+    </main>
+    <script src="script.js"></script>
+  </body>
+</html>

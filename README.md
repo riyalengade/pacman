@@ -4,34 +4,27 @@ A beginner-friendly Pac-Man-style game made with plain HTML, CSS, and JavaScript
 
 Open `index.html` in a browser and use the arrow keys to play.
 
-There are three levels. Level 1 has one ghost, and later levels add more monsters.
-Students can change character names, colors, and shapes in `character.js`.
 
 🎮 Building Pac-Man: A Student Coding Guide
 Welcome, future game developers! In this guide, you will learn how classic grid-based arcade games like Pac-Man work behind the scenes. By the end, you'll understand how to build a grid map, move Pac-Man around using key presses, collect dots for points, and add ghost enemies.
 🧭 Lesson 1: The Three Layers of a Web Game
 Every web-based game uses three core tools working together:
-Language
-What it does
-Real-World Metaphor
- 
-HTML
-Creates the structure (canvas/screen)
-The physical frame
-CSS
-Style and layout (colors, sizes, wall borders)
-The paint and decorations
-JavaScript
-The game engine (movement, scores, collision logic)
-The brain and mechanics
+
+| Language | What it does | Real-World Metaphor |
+| --- | --- | --- |
+| HTML | Creates the structure (canvas/screen) | The physical frame |
+| CSS | Style and layout (colors, sizes, wall borders) | The paint and decorations |
+| JavaScript | The game engine (movement, scores, collision logic) | The brain and mechanics |
+
 
 🧱 Lesson 2: The Game Board (Grid System)
 Instead of using free-form coordinates, classic 80s arcade games use a grid system (like a checkerboard).
 In JavaScript, we represent the map as an array of numbers:
-0 = Empty Space (Dot path)
-1 = Wall
-2 = Ghost House / Door
-3 = Power Pellet
+* 0 = Empty Space (Dot path)
+* 1 = Wall
+* 2 = Ghost House / Door
+* 3 = Power Pellet
+```js
 // A simple 5x5 sample grid map
 const map = [
   1, 1, 1, 1, 1,
@@ -40,10 +33,11 @@ const map = [
   1, 0, 0, 0, 1,
   1, 1, 1, 1, 1
 ];
-
+```
 
 How to turn numbers into visual blocks
-We loop over the map array and create HTML <div> elements inside our game container.
+We loop over the map array and create HTML elements inside our game container.
+```js
 const grid = document.querySelector('.grid');
 
 function createBoard() {
@@ -60,19 +54,12 @@ function createBoard() {
   }
 }
 createBoard();
-
-
-
-
-
-
-
-
-
+```
 
 
 🟡 Lesson 3: Moving Pac-Man
 Pac-Man's location is stored as an index number corresponding to his current square in the grid.
+```js
 let pacmanCurrentIndex = 12; // Starting square index
 const squares = document.querySelectorAll('.grid div');
 
@@ -122,23 +109,12 @@ function movePacman(e) {
 
 document.addEventListener('keydown', movePacman);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+```
 
 
 🍒 Lesson 4: Scoring Points (Collisions)
 When Pac-Man enters a square containing a pac-dot, we remove the dot and increase the score display.
+```js
 let score = 0;
 const scoreDisplay = document.getElementById('score');
 
@@ -149,22 +125,12 @@ function pacDotEaten() {
     squares[pacmanCurrentIndex].classList.remove('pac-dot');
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
+```
 
 
 👻 Lesson 5: Ghost AI (Enemy Logic)
 Ghosts are constructed as JavaScript classes or objects with properties like speed, color, and position.
+```js
 class Ghost {
   constructor(className, startIndex, speed) {
     this.className = className;
@@ -180,12 +146,11 @@ const ghosts = [
   new Ghost('pinky', 376, 400)
 ];
 
+```
 
-
-
-
-Simple Enemy Movement
+**Simple Enemy Movement:**
 Using setInterval, ghosts pick a random direction every tick cycle, moving automatically unless blocked by a wall.
+```js
 function moveGhost(ghost) {
   const directions = [-1, +1, -width, +width];
   let direction = directions[Math.floor(Math.random() * directions.length)];
@@ -206,13 +171,12 @@ function moveGhost(ghost) {
   }, ghost.speed);
 }
 
-
-
+```
 
 🎯 Challenges & Customization Ideas
-Encourage students to modify the game code with these mini-projects:
-Custom Map Design: Modify the map array to design unique mazes or custom obstacles.
-Speed Run: Increase ghost speed as the score increases (ghost.speed -= 10).
+* Encourage students to modify the game code with these mini-projects:
+* Custom Map Design: Modify the map array to design unique mazes or custom obstacles.
+* Speed Run: Increase ghost speed as the score increases (ghost.speed -= 10).
 Power Up / Scared Ghosts: Implement Power Pellets that make ghosts change color (blue) and become edible for 10 seconds.
 Sound Effects: Add audio triggers when eating dots or losing a life using new Audio('sound.mp3').play().
 
